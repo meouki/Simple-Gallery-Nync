@@ -61,13 +61,15 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleFossRelease
 
-      - name: Locate APK
+      - name: Locate and rename APK
         id: apk
         run: |
           APK=$(find gallery/app/build/outputs/apk/foss/release -name '*.apk' -print -quit)
           test -n "$APK" || { echo "No release APK produced"; exit 1; }
-          echo "path=$APK" >> "$GITHUB_OUTPUT"
-          echo "APK found at $APK"
+          NAME="nync-gallery-$(date +'%d.%m.%y-%H%M')-release.apk"
+          cp "$APK" "$RUNNER_TEMP/$NAME"
+          echo "path=$RUNNER_TEMP/$NAME" >> "$GITHUB_OUTPUT"
+          echo "APK renamed to $NAME"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2

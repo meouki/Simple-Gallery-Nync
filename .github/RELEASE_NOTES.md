@@ -34,4 +34,4 @@ Personal fork of Simple Gallery (`com.nync.gallery`), modernized for Android 15â
 - The proprietary flavor is not published because the IMG.LY `vesdk_android_license` / `pesdk_android_license` assets are not included in this fork.
 
 ## Install
-Requires Android 15 (API 35) or newer. Download `gallery-396-foss-release.apk`, then allow installation from unknown apps when prompted.
+Requires Android 15 (API 35) or newer. Download `nync-gallery-dd.mm.yy-HHMM-release.apk`, then allow installation from unknown apps when prompted.
