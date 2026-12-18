@@ -24,9 +24,10 @@ rootProject.name = "Simple-Gallery"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 include(":app")
 
-// TODO: This will be deprecated in future. Migrate to the newer `pluginManagement { includeBuild() }` mechanism instead of explicitly substituting dependency.
-/*includeBuild("../Simple-Commons") {
+// [Nync] Build the locally patched Simple-Commons instead of the prebuilt mavenLocal AAR,
+// so the anti-piracy checks removed in ../Simple-Commons actually take effect.
+includeBuild("../Simple-Commons") {
     dependencySubstitution {
         substitute(module("com.github.SimpleMobileTools:Simple-Commons")).using(project(":commons"))
     }
-}*/
+}

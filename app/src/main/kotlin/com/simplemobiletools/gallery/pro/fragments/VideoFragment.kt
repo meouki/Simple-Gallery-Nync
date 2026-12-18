@@ -1,6 +1,5 @@
 package com.simplemobiletools.gallery.pro.fragments
 
-import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Point
 import android.graphics.SurfaceTexture
@@ -28,17 +27,14 @@ import com.bumptech.glide.Glide
 import com.simplemobiletools.commons.extensions.*
 import com.simplemobiletools.commons.helpers.ensureBackgroundThread
 import com.simplemobiletools.gallery.pro.R
-import com.simplemobiletools.gallery.pro.activities.PanoramaVideoActivity
 import com.simplemobiletools.gallery.pro.activities.VideoActivity
 import com.simplemobiletools.gallery.pro.databinding.PagerVideoItemBinding
 import com.simplemobiletools.gallery.pro.extensions.config
 import com.simplemobiletools.gallery.pro.extensions.hasNavBar
-import com.simplemobiletools.gallery.pro.extensions.parseFileChannel
 import com.simplemobiletools.gallery.pro.helpers.*
 import com.simplemobiletools.gallery.pro.models.Medium
 import com.simplemobiletools.gallery.pro.views.MediaSideScroll
 import java.io.File
-import java.io.FileInputStream
 
 @UnstableApi
 class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener, SeekBar.OnSeekBarChangeListener {
@@ -46,7 +42,6 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener, S
 
     private var mIsFullscreen = false
     private var mWasFragmentInit = false
-    private var mIsPanorama = false
     private var mIsFragmentVisible = false
     private var mIsDragged = false
     private var mWasVideoStarted = false
@@ -90,7 +85,6 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener, S
         mMedium = arguments.getSerializable(MEDIUM) as Medium
         mConfig = context.config
         binding = PagerVideoItemBinding.inflate(inflater, container, false).apply {
-            panoramaOutline.setOnClickListener { openPanorama() }
             bottomVideoTimeHolder.videoCurrTime.setOnClickListener { skip(false) }
             bottomVideoTimeHolder.videoDuration.setOnClickListener { skip(true) }
             videoHolder.setOnClickListener { toggleFullscreen() }
@@ -176,7 +170,6 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener, S
 
         mIsFullscreen = activity.window.decorView.systemUiVisibility and View.SYSTEM_UI_FLAG_FULLSCREEN == View.SYSTEM_UI_FLAG_FULLSCREEN
         initTimeHolder()
-        checkIfPanorama()
 
         ensureBackgroundThread {
             activity.getVideoResolution(mMedium.path)?.apply {
@@ -185,49 +178,37 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener, S
             }
         }
 
-        if (mIsPanorama) {
-            binding.apply {
-                panoramaOutline.beVisible()
-                videoPlayOutline.beGone()
-                mVolumeSideScroll.beGone()
-                mBrightnessSideScroll.beGone()
-                Glide.with(context).load(mMedium.path).into(videoPreview)
-            }
+        if (savedInstanceState != null) {
+            mCurrTime = savedInstanceState.getInt(PROGRESS)
         }
 
-        if (!mIsPanorama) {
-            if (savedInstanceState != null) {
-                mCurrTime = savedInstanceState.getInt(PROGRESS)
-            }
+        mWasFragmentInit = true
+        setVideoSize()
 
-            mWasFragmentInit = true
-            setVideoSize()
+        binding.apply {
+            mBrightnessSideScroll.initialize(activity, slideInfo, true, container, singleTap = { x, y ->
+                if (mConfig.allowInstantChange) {
+                    listener?.goToPrevItem()
+                } else {
+                    toggleFullscreen()
+                }
+            }, doubleTap = { x, y ->
+                doSkip(false)
+            })
 
-            binding.apply {
-                mBrightnessSideScroll.initialize(activity, slideInfo, true, container, singleTap = { x, y ->
-                    if (mConfig.allowInstantChange) {
-                        listener?.goToPrevItem()
-                    } else {
-                        toggleFullscreen()
-                    }
-                }, doubleTap = { x, y ->
-                    doSkip(false)
-                })
+            mVolumeSideScroll.initialize(activity, slideInfo, false, container, singleTap = { x, y ->
+                if (mConfig.allowInstantChange) {
+                    listener?.goToNextItem()
+                } else {
+                    toggleFullscreen()
+                }
+            }, doubleTap = { x, y ->
+                doSkip(true)
+            })
 
-                mVolumeSideScroll.initialize(activity, slideInfo, false, container, singleTap = { x, y ->
-                    if (mConfig.allowInstantChange) {
-                        listener?.goToNextItem()
-                    } else {
-                        toggleFullscreen()
-                    }
-                }, doubleTap = { x, y ->
-                    doSkip(true)
-                })
-
-                videoSurface.onGlobalLayout {
-                    if (mIsFragmentVisible && mConfig.autoplayVideos && !mConfig.openVideosOnSeparateScreen) {
-                        playVideo()
-                    }
+            videoSurface.onGlobalLayout {
+                if (mIsFragmentVisible && mConfig.autoplayVideos && !mConfig.openVideosOnSeparateScreen) {
+                    playVideo()
                 }
             }
         }
@@ -245,11 +226,11 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener, S
         mConfig = requireContext().config      // make sure we get a new config, in case the user changed something in the app settings
         requireActivity().updateTextColors(binding.videoHolder)
         val allowVideoGestures = mConfig.allowVideoGestures
-        mTextureView.beGoneIf(mConfig.openVideosOnSeparateScreen || mIsPanorama)
+        mTextureView.beGoneIf(mConfig.openVideosOnSeparateScreen)
         binding.videoSurfaceFrame.beGoneIf(mTextureView.isGone())
 
-        mVolumeSideScroll.beVisibleIf(allowVideoGestures && !mIsPanorama)
-        mBrightnessSideScroll.beVisibleIf(allowVideoGestures && !mIsPanorama)
+        mVolumeSideScroll.beVisibleIf(allowVideoGestures)
+        mBrightnessSideScroll.beVisibleIf(allowVideoGestures)
 
         checkExtendedDetails()
         initTimeHolder()
@@ -348,7 +329,7 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener, S
     }
 
     private fun initExoPlayer() {
-        if (activity == null || mConfig.openVideosOnSeparateScreen || mIsPanorama || mExoPlayer != null) {
+        if (activity == null || mConfig.openVideosOnSeparateScreen || mExoPlayer != null) {
             return
         }
 
@@ -488,26 +469,6 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener, S
         mTimeHolder.beInvisibleIf(mIsFullscreen)
     }
 
-    private fun checkIfPanorama() {
-        try {
-            val fis = FileInputStream(File(mMedium.path))
-            fis.use {
-                requireContext().parseFileChannel(mMedium.path, it.channel, 0, 0, 0) {
-                    mIsPanorama = true
-                }
-            }
-        } catch (ignored: Exception) {
-        } catch (ignored: OutOfMemoryError) {
-        }
-    }
-
-    private fun openPanorama() {
-        Intent(context, PanoramaVideoActivity::class.java).apply {
-            putExtra(PATH, mMedium.path)
-            startActivity(this)
-        }
-    }
-
     override fun fullscreenToggled(isFullscreen: Boolean) {
         mIsFullscreen = isFullscreen
         val newAlpha = if (isFullscreen) 0f else 1f
@@ -550,9 +511,7 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener, S
     }
 
     private fun skip(forward: Boolean) {
-        if (mIsPanorama) {
-            return
-        } else if (mExoPlayer == null) {
+        if (mExoPlayer == null) {
             playVideo()
             return
         }
@@ -602,11 +561,6 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener, S
     }
 
     override fun onStopTrackingTouch(seekBar: SeekBar) {
-        if (mIsPanorama) {
-            openPanorama()
-            return
-        }
-
         if (mExoPlayer == null) {
             return
         }

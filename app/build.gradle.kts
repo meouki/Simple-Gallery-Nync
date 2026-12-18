@@ -27,6 +27,14 @@ android {
         versionName = project.libs.versions.app.version.versionName.get()
         versionCode = project.libs.versions.app.version.versionCode.get().toInt()
         setProperty("archivesBaseName", "gallery-$versionCode")
+
+        // [Nync] English-only build: drop all other locale string resources.
+        resourceConfigurations += listOf("en")
+
+        // [Nync] This fork targets arm64-v8a only; drop unused ABIs from dependencies.
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     signingConfigs {
@@ -111,8 +119,6 @@ dependencies {
     implementation(libs.android.gif.drawable)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.media3.exoplayer)
-    implementation(libs.sdk.panowidget)
-    implementation(libs.sdk.videowidget)
     implementation(libs.sanselan)
     implementation(libs.imagefilters)
     implementation(libs.androidsvg.aar)

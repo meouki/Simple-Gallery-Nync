@@ -53,9 +53,7 @@ class NewVideoEditActivity : SimpleActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_new_video_edit)
 
-        if (checkAppSideloading()) {
-            return
-        }
+        // [Nync] Removed the legacy sideload check so sideloaded personal builds start normally.
 
         handlePermission(getPermissionToRequest()) {
             if (it) {
