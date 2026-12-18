@@ -1,0 +1,158 @@
+diff --git a/commons/build.gradle.kts b/commons/build.gradle.kts
+index 93ca6e7d2..65169265b 100644
+--- a/commons/build.gradle.kts
++++ b/commons/build.gradle.kts
+@@ -63,9 +63,9 @@ android {
+ 
+ publishing.publications {
+     create<MavenPublication>("release") {
+-        groupId = libs.versions.app.version.groupId.get()
+-        artifactId = name
+-        version = libs.versions.app.version.versionName.get()
++        groupId = "com.github.SimpleMobileTools"
++        artifactId = "Simple-Commons"
++        version = "9e60e24790"
+         afterEvaluate {
+             from(components["release"])
+         }
+diff --git a/commons/src/main/kotlin/com/simplemobiletools/commons/activities/BaseSimpleActivity.kt b/commons/src/main/kotlin/com/simplemobiletools/commons/activities/BaseSimpleActivity.kt
+index bfdc29fc3..7a8f9f73a 100644
+--- a/commons/src/main/kotlin/com/simplemobiletools/commons/activities/BaseSimpleActivity.kt
++++ b/commons/src/main/kotlin/com/simplemobiletools/commons/activities/BaseSimpleActivity.kt
+@@ -41,7 +41,6 @@ import androidx.core.widget.NestedScrollView
+ import androidx.recyclerview.widget.RecyclerView
+ import com.simplemobiletools.commons.R
+ import com.simplemobiletools.commons.asynctasks.CopyMoveTask
+-import com.simplemobiletools.commons.compose.extensions.DEVELOPER_PLAY_STORE_URL
+ import com.simplemobiletools.commons.dialogs.*
+ import com.simplemobiletools.commons.dialogs.WritePermissionDialog.Mode
+ import com.simplemobiletools.commons.extensions.*
+@@ -97,14 +96,7 @@ abstract class BaseSimpleActivity : AppCompatActivity() {
+         }
+ 
+         super.onCreate(savedInstanceState)
+-        if (!packageName.startsWith("com.simplemobiletools.", true)) {
+-            if ((0..50).random() == 10 || baseConfig.appRunCount % 100 == 0) {
+-                val label = "You are using a fake version of the app. For your own safety download the original one from www.simplemobiletools.com. Thanks"
+-                ConfirmationDialog(this, label, positive = R.string.ok, negative = 0) {
+-                    launchViewIntent(DEVELOPER_PLAY_STORE_URL)
+-                }
+-            }
+-        }
++        // [Nync] Removed the legacy Simple Mobile Tools "fake version" warning check.
+     }
+ 
+     @SuppressLint("NewApi")
+@@ -640,15 +632,7 @@ abstract class BaseSimpleActivity : AppCompatActivity() {
+     }
+ 
+     fun startCustomizationActivity() {
+-        if (!packageName.contains("slootelibomelpmis".reversed(), true)) {
+-            if (baseConfig.appRunCount > 100) {
+-                val label = "You are using a fake version of the app. For your own safety download the original one from www.simplemobiletools.com. Thanks"
+-                ConfirmationDialog(this, label, positive = R.string.ok, negative = 0) {
+-                    launchViewIntent(DEVELOPER_PLAY_STORE_URL)
+-                }
+-                return
+-            }
+-        }
++        // [Nync] Removed the legacy "fake version" gate that blocked color customization.
+ 
+         Intent(applicationContext, CustomizationActivity::class.java).apply {
+             putExtra(APP_ICON_IDS, getAppIconIDs())
+@@ -1124,10 +1108,7 @@ abstract class BaseSimpleActivity : AppCompatActivity() {
+     }
+ 
+     fun checkAppOnSDCard() {
+-        if (!baseConfig.wasAppOnSDShown && isAppInstalledOnSDCard()) {
+-            baseConfig.wasAppOnSDShown = true
+-            ConfirmationDialog(this, "", R.string.app_on_sd_card, R.string.ok, 0) {}
+-        }
++        // [Nync] Disabled the legacy "app installed on SD card" warning dialog.
+     }
+ 
+     fun exportSettings(configItems: LinkedHashMap<String, Any>) {
+diff --git a/commons/src/main/kotlin/com/simplemobiletools/commons/activities/BaseSplashActivity.kt b/commons/src/main/kotlin/com/simplemobiletools/commons/activities/BaseSplashActivity.kt
+index c03031567..59cadce26 100644
+--- a/commons/src/main/kotlin/com/simplemobiletools/commons/activities/BaseSplashActivity.kt
++++ b/commons/src/main/kotlin/com/simplemobiletools/commons/activities/BaseSplashActivity.kt
+@@ -4,8 +4,6 @@ import android.os.Bundle
+ import androidx.appcompat.app.AppCompatActivity
+ import com.simplemobiletools.commons.R
+ import com.simplemobiletools.commons.extensions.*
+-import com.simplemobiletools.commons.helpers.SIDELOADING_TRUE
+-import com.simplemobiletools.commons.helpers.SIDELOADING_UNCHECKED
+ 
+ abstract class BaseSplashActivity : AppCompatActivity() {
+     abstract fun initActivity()
+@@ -13,14 +11,7 @@ abstract class BaseSplashActivity : AppCompatActivity() {
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
+ 
+-        if (baseConfig.appSideloadingStatus == SIDELOADING_UNCHECKED) {
+-            if (checkAppSideloading()) {
+-                return
+-            }
+-        } else if (baseConfig.appSideloadingStatus == SIDELOADING_TRUE) {
+-            showSideloadingDialog()
+-            return
+-        }
++        // [Nync] Removed the legacy sideload / "App Corrupt" startup gate.
+ 
+         baseConfig.apply {
+             if (isUsingAutoTheme) {
+diff --git a/commons/src/main/kotlin/com/simplemobiletools/commons/compose/extensions/AcitivtyExtensions.kt b/commons/src/main/kotlin/com/simplemobiletools/commons/compose/extensions/AcitivtyExtensions.kt
+index 39084a47c..be9331d40 100644
+--- a/commons/src/main/kotlin/com/simplemobiletools/commons/compose/extensions/AcitivtyExtensions.kt
++++ b/commons/src/main/kotlin/com/simplemobiletools/commons/compose/extensions/AcitivtyExtensions.kt
+@@ -93,11 +93,7 @@ const val FAKE_VERSION_APP_LABEL =
+ fun Context.fakeVersionCheck(
+     showConfirmationDialog: () -> Unit
+ ) {
+-    if (!packageName.startsWith("com.simplemobiletools.", true)) {
+-        if ((0..50).random() == 10 || baseConfig.appRunCount % 100 == 0) {
+-            showConfirmationDialog()
+-        }
+-    }
++    // [Nync] Disabled the legacy "fake version" check for this personal fork.
+ }
+ 
+ fun ComponentActivity.appOnSdCardCheckCompose(
+diff --git a/commons/src/main/kotlin/com/simplemobiletools/commons/extensions/Activity.kt b/commons/src/main/kotlin/com/simplemobiletools/commons/extensions/Activity.kt
+index 3fef38d0d..644ba3594 100644
+--- a/commons/src/main/kotlin/com/simplemobiletools/commons/extensions/Activity.kt
++++ b/commons/src/main/kotlin/com/simplemobiletools/commons/extensions/Activity.kt
+@@ -1601,18 +1601,8 @@ fun BaseSimpleActivity.getAlarmSounds(type: Int, callback: (ArrayList<AlarmSound
+ }
+ 
+ fun Activity.checkAppSideloading(): Boolean {
+-    val isSideloaded = when (baseConfig.appSideloadingStatus) {
+-        SIDELOADING_TRUE -> true
+-        SIDELOADING_FALSE -> false
+-        else -> isAppSideloaded()
+-    }
+-
+-    baseConfig.appSideloadingStatus = if (isSideloaded) SIDELOADING_TRUE else SIDELOADING_FALSE
+-    if (isSideloaded) {
+-        showSideloadingDialog()
+-    }
+-
+-    return isSideloaded
++    // [Nync] Disabled the legacy sideload / "App Corrupt" detection so sideloaded personal builds start normally.
++    return false
+ }
+ 
+ fun Activity.isAppSideloaded(): Boolean {
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+index d66e53797..6ec7f9c23 100644
+--- a/gradle/libs.versions.toml
++++ b/gradle/libs.versions.toml
+@@ -25,7 +25,7 @@ reprint = "2cb206415d"
+ #recyclerviewFastscroller
+ recyclerviewFastscroller = "5a95285b1f"
+ #rtlViewpager
+-rtlViewpager = "940f12724f"
++rtlViewpager = "2.0.0"
+ #Compose
+ composeActivity = "1.8.0"
+ compose = "1.6.0-alpha07"

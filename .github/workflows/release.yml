@@ -1,0 +1,74 @@
+name: Build & publish release APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to create/update (e.g. v6.28.1-nync)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Nync Gallery
+        uses: actions/checkout@v4
+        with:
+          path: gallery
+
+      # The app builds Simple-Commons from source via includeBuild("../Simple-Commons").
+      # Check out the pinned upstream commit and apply the fork's local patches so the
+      # CI build matches a local checkout without needing a separate Commons fork.
+      - name: Check out pinned Simple-Commons
+        uses: actions/checkout@v4
+        with:
+          repository: SimpleMobileTools/Simple-Commons
+          ref: 9e60e2479050b9dcc9d8fccdc240398a5f993184
+          path: Simple-Commons
+
+      - name: Apply Nync patches to Simple-Commons
+        run: git -C Simple-Commons apply ../gallery/.github/patches/simple-commons.patch
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install required SDK packages
+        run: sdkmanager "platforms;android-34" "platforms;android-36" "build-tools;34.0.0" "build-tools;36.0.0"
+
+      - name: Build fossRelease APK
+        working-directory: gallery
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleFossRelease --no-daemon \
+            -Dorg.gradle.jvmargs=-Xmx4g \
+            -Dkotlin.compiler.execution.strategy=in-process
+
+      - name: Locate APK
+        id: apk
+        run: |
+          APK=$(find gallery/app/build/outputs/apk/foss/release -name '*.apk' -print -quit)
+          test -n "$APK" || { echo "No release APK produced"; exit 1; }
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          echo "APK found at $APK"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: Nync Gallery ${{ inputs.tag || github.ref_name }}
+          body_path: gallery/.github/RELEASE_NOTES.md
+          files: ${{ steps.apk.outputs.path }}
+          generate_release_notes: false
