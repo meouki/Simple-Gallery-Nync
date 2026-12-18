@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.util.DisplayMetrics
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -63,6 +64,10 @@ import java.io.FileOutputStream
 import kotlin.math.ceil
 
 class PhotoFragment : ViewPagerFragment() {
+    companion object {
+        private const val TAG = "NyncDeepZoom"
+    }
+
     private val DEFAULT_DOUBLE_TAP_ZOOM = 2f
     private val ZOOMABLE_VIEW_LOAD_DELAY = 100L
     private val SAME_ASPECT_RATIO_THRESHOLD = 0.01
@@ -645,6 +650,7 @@ class PhotoFragment : ViewPagerFragment() {
         val config = requireContext().config
         val showHighestQuality = config.showHighestQuality
         val minTileDpi = if (showHighestQuality) -1 else getMinTileDpi()
+        Log.d(TAG, "addZoomableView path=${getFilePathToShow()} showHQ=$showHighestQuality minTileDpi=$minTileDpi screen=${mScreenWidth}x${mScreenHeight} allowOneToOne=${config.allowOneToOneZoom}")
 
         val bitmapDecoder = object : DecoderFactory<ImageDecoder> {
             override fun make() = MyGlideImageDecoder(rotation, mMedium.getKey())
@@ -674,6 +680,7 @@ class PhotoFragment : ViewPagerFragment() {
 
             onImageEventListener = object : SubsamplingScaleImageView.OnImageEventListener {
                 override fun onReady() {
+                    Log.d(TAG, "subsampling onReady image=${sWidth}x${sHeight} scale=$scale maxScale=$maxScale")
                     background = ColorDrawable(
                         if (config.blackBackground) {
                             Color.BLACK
@@ -688,6 +695,7 @@ class PhotoFragment : ViewPagerFragment() {
                 }
 
                 override fun onImageLoadError(e: Exception) {
+                    Log.e(TAG, "subsampling onImageLoadError - hiding deep zoom view", e)
                     binding.gesturesView.controller.settings.isZoomEnabled = true
                     background = ColorDrawable(Color.TRANSPARENT)
                     mIsSubsamplingVisible = false

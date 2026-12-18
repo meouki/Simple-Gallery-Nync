@@ -3,6 +3,7 @@ package com.simplemobiletools.gallery.pro.helpers
 import android.content.Context
 import android.graphics.*
 import android.net.Uri
+import android.util.Log
 import com.davemorrissey.labs.subscaleview.ImageRegionDecoder
 
 class PicassoRegionDecoder(
@@ -14,11 +15,23 @@ class PicassoRegionDecoder(
     private var decoder: BitmapRegionDecoder? = null
     private val decoderLock = Any()
 
+    companion object {
+        private const val TAG = "NyncDeepZoom"
+    }
+
     override fun init(context: Context, uri: Uri): Point {
         val newUri = Uri.parse(uri.toString().replace("%", "%25").replace("#", "%23"))
-        val inputStream = context.contentResolver.openInputStream(newUri)
-        decoder = BitmapRegionDecoder.newInstance(inputStream!!, false)
-        return Point(decoder!!.width, decoder!!.height)
+        return try {
+            val inputStream = context.contentResolver.openInputStream(newUri)
+            decoder = BitmapRegionDecoder.newInstance(inputStream!!, false)
+            val size = Point(decoder!!.width, decoder!!.height)
+            Log.d(TAG, "regionDecoder.init uri=$newUri size=${size.x}x${size.y} showHQ=$showHighestQuality minTileDpi=$minTileDpi screen=${screenWidth}x${screenHeight}")
+            inputStream.close()
+            size
+        } catch (e: Exception) {
+            Log.e(TAG, "regionDecoder.init FAILED uri=$newUri", e)
+            throw e
+        }
     }
 
     override fun decodeRegion(rect: Rect, sampleSize: Int): Bitmap {
@@ -32,10 +45,16 @@ class PicassoRegionDecoder(
                 }
             }
 
+            if (newSampleSize != sampleSize || sampleSize <= 2) {
+                Log.d(TAG, "decodeRegion rect=$rect sample=$sampleSize -> $newSampleSize minTileDpi=$minTileDpi showHQ=$showHighestQuality")
+            }
             val options = BitmapFactory.Options()
             options.inSampleSize = newSampleSize
             options.inPreferredConfig = Bitmap.Config.ARGB_8888
             val bitmap = decoder!!.decodeRegion(rect, options)
+            if (bitmap == null) {
+                Log.e(TAG, "decodeRegion returned null rect=$rect sample=$newSampleSize")
+            }
             return bitmap ?: throw RuntimeException("Region decoder returned null bitmap - image format may not be supported")
         }
     }

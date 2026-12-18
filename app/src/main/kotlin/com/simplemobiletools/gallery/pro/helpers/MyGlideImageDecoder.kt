@@ -3,6 +3,7 @@ package com.simplemobiletools.gallery.pro.helpers
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import android.util.Log
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.DecodeFormat
 import com.bumptech.glide.request.RequestOptions
@@ -25,6 +26,8 @@ class MyGlideImageDecoder(val degrees: Int, val signature: ObjectKey) : ImageDec
             .transform(RotateTransformation(-degrees))
             .into(Target.SIZE_ORIGINAL, Target.SIZE_ORIGINAL)
 
-        return builder.get()
+        val bitmap = builder.get()
+        Log.d("NyncDeepZoom", "baseBitmap decoded ${bitmap.width}x${bitmap.height} from=$uri degrees=$degrees")
+        return bitmap
     }
 }
