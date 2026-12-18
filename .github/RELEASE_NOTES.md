@@ -2,7 +2,7 @@
 
 Personal fork of Simple Gallery (`com.nync.gallery`), modernized for Android 15–17. This release ships the `foss` variant as an installable APK.
 
-> **Diagnostic build:** this APK adds `NyncDeepZoom` logging around the subsampling/region decoder to investigate deep zoom on high-resolution JPEG/PNG files. Capture logs with `adb logcat -s NyncDeepZoom:V` after opening and zooming an image.
+> **Deep zoom fix:** the region decoder now opens local file paths directly instead of passing them to `ContentResolver`, which failed with "No content provider" on Android 15/16 and disabled deep zoom on high-resolution JPEG/PNG images. `NyncDeepZoom` logging is retained for verification.
 
 ## Changes in this build
 

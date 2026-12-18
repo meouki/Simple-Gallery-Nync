@@ -5,6 +5,7 @@ import android.graphics.*
 import android.net.Uri
 import android.util.Log
 import com.davemorrissey.labs.subscaleview.ImageRegionDecoder
+import java.io.FileInputStream
 
 class PicassoRegionDecoder(
     val showHighestQuality: Boolean,
@@ -20,16 +21,22 @@ class PicassoRegionDecoder(
     }
 
     override fun init(context: Context, uri: Uri): Point {
-        val newUri = Uri.parse(uri.toString().replace("%", "%25").replace("#", "%23"))
         return try {
-            val inputStream = context.contentResolver.openInputStream(newUri)
+            // SubsamplingScaleImageView passes plain file paths (and sometimes file:// URIs) here.
+            // ContentResolver.openInputStream() only accepts content:// URIs on Android 15+, so
+            // open local files directly instead of letting it fail with "No content provider".
+            val inputStream = if (uri.scheme == "content") {
+                context.contentResolver.openInputStream(uri)
+            } else {
+                FileInputStream(uri.path ?: uri.toString())
+            }
             decoder = BitmapRegionDecoder.newInstance(inputStream!!, false)
             val size = Point(decoder!!.width, decoder!!.height)
-            Log.d(TAG, "regionDecoder.init uri=$newUri size=${size.x}x${size.y} showHQ=$showHighestQuality minTileDpi=$minTileDpi screen=${screenWidth}x${screenHeight}")
+            Log.d(TAG, "regionDecoder.init uri=$uri path=${uri.path} size=${size.x}x${size.y} showHQ=$showHighestQuality minTileDpi=$minTileDpi screen=${screenWidth}x${screenHeight}")
             inputStream.close()
             size
         } catch (e: Exception) {
-            Log.e(TAG, "regionDecoder.init FAILED uri=$newUri", e)
+            Log.e(TAG, "regionDecoder.init FAILED uri=$uri", e)
             throw e
         }
     }
