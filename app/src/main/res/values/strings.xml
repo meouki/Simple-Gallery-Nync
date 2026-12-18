@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="customize_colors">Theme</string>
     <string name="app_name">Simple Gallery</string>
     <string name="app_launcher_name">Gallery</string>
     <string name="edit">Edit</string>

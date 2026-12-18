@@ -89,7 +89,6 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
         isMaterialActivity = true
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
-        appLaunched(BuildConfig.APPLICATION_ID)
 
         if (savedInstanceState == null) {
             config.temporarilyShowHidden = false

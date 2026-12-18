@@ -12,8 +12,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         jcenter()
+        mavenLocal()
         mavenCentral()
         maven { setUrl("https://jitpack.io") }
+        maven { setUrl("https://maven.aliyun.com/repository/jcenter") }
         maven(url = "https://artifactory.img.ly/artifactory/imgly")
     }
 }

@@ -65,8 +65,14 @@
         android:layout_below="@+id/video_toggle_play_pause"
         android:layout_toStartOf="@+id/video_duration"
         android:layout_toEndOf="@+id/video_curr_time"
+        android:maxHeight="6dp"
+        android:minHeight="6dp"
         android:paddingTop="@dimen/activity_margin"
-        android:paddingBottom="@dimen/activity_margin" />
+        android:paddingBottom="@dimen/activity_margin"
+        android:progressDrawable="@drawable/seekbar_expressive_track"
+        android:splitTrack="false"
+        android:thumb="@drawable/seekbar_expressive_thumb"
+        android:thumbOffset="2dp" />
 
     <TextView
         android:id="@+id/video_duration"

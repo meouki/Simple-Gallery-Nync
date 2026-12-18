@@ -3,9 +3,22 @@ package com.simplemobiletools.gallery.pro.activities
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.os.Bundle
 import android.text.TextUtils
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.children
+import androidx.core.view.isVisible
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.simplemobiletools.commons.dialogs.*
@@ -47,6 +60,99 @@ class SettingsActivity : SimpleActivity() {
         super.onResume()
         setupToolbar(binding.settingsToolbar, NavigationIcon.Arrow)
         setupSettingItems()
+        applyExpressiveSettingsStyle()
+    }
+
+    private fun applyExpressiveSettingsStyle() {
+        val holder = binding.settingsHolder
+        val density = resources.displayMetrics.density
+        val outerRadius = 24f * density
+        val innerRadius = 4f * density
+        val horizontalMargin = (12f * density).toInt()
+        val itemGap = (2f * density).toInt()
+        val sectionTopGap = (16f * density).toInt()
+
+        val bgColor = getProperBackgroundColor()
+        val primaryColor = getProperPrimaryColor()
+        val cardColor = ColorUtils.blendARGB(bgColor, primaryColor, 0.08f)
+
+        val children = holder.children.toList()
+        val groups = mutableListOf<MutableList<View>>()
+        var currentGroup = mutableListOf<View>()
+
+        for (child in children) {
+            if (!child.isVisible) continue
+            val isDivider = child.id == View.NO_ID || resources.getResourceEntryName(child.id).contains("divider")
+            if (isDivider) {
+                child.visibility = View.GONE
+                continue
+            }
+            if (child is TextView) {
+                if (currentGroup.isNotEmpty()) {
+                    groups.add(currentGroup)
+                    currentGroup = mutableListOf()
+                }
+                (child.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
+                    lp.topMargin = sectionTopGap
+                    lp.marginStart = horizontalMargin
+                    lp.marginEnd = horizontalMargin
+                    child.layoutParams = lp
+                }
+            } else if (child is ViewGroup) {
+                currentGroup.add(child)
+            }
+        }
+        if (currentGroup.isNotEmpty()) {
+            groups.add(currentGroup)
+        }
+
+        for (group in groups) {
+            val size = group.size
+            group.forEachIndexed { index, view ->
+                val topR = if (index == 0) outerRadius else innerRadius
+                val bottomR = if (index == size - 1) outerRadius else innerRadius
+                val shape = GradientDrawable().apply {
+                    setColor(cardColor)
+                    cornerRadii = floatArrayOf(topR, topR, topR, topR, bottomR, bottomR, bottomR, bottomR)
+                }
+                view.background = shape
+                val rowPadH = (16f * density).toInt()
+                val rowPadV = (14f * density).toInt()
+                view.setPaddingRelative(rowPadH, rowPadV, rowPadH, rowPadV)
+                (view.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
+                    lp.marginStart = horizontalMargin
+                    lp.marginEnd = horizontalMargin
+                    lp.topMargin = if (index == 0) (4f * density).toInt() else itemGap
+                    lp.bottomMargin = if (index == size - 1) (4f * density).toInt() else 0
+                    view.layoutParams = lp
+                }
+                if (view is ViewGroup) {
+                    val textColor = getProperTextColor()
+                    val uncheckedTrack = ColorUtils.blendARGB(bgColor, textColor, 0.22f)
+                    val checkedThumb = if (ColorUtils.calculateLuminance(primaryColor) > 0.5) Color.BLACK else Color.WHITE
+                    val uncheckedThumb = ColorUtils.blendARGB(bgColor, textColor, 0.6f)
+                    val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+                    val trackTint = ColorStateList(states, intArrayOf(primaryColor, uncheckedTrack))
+                    val thumbTint = ColorStateList(states, intArrayOf(checkedThumb, uncheckedThumb))
+                    val thumbIconTint = ColorStateList(states, intArrayOf(primaryColor, bgColor))
+                    val checkIcon = ContextCompat.getDrawable(this, R.drawable.ic_switch_check)
+                    val closeIcon = ContextCompat.getDrawable(this, R.drawable.ic_switch_close)
+                    view.children.filterIsInstance<MaterialSwitch>().forEach { sw ->
+                        sw.layoutDirection = View.LAYOUT_DIRECTION_LTR
+                        sw.setPaddingRelative(0, 0, 0, 0)
+                        sw.buttonDrawable = null
+                        sw.setTextColor(textColor)
+                        sw.trackTintList = trackTint
+                        sw.thumbTintList = thumbTint
+                        sw.thumbIconTintList = thumbIconTint
+                        sw.thumbIconDrawable = StateListDrawable().apply {
+                            addState(intArrayOf(android.R.attr.state_checked), checkIcon)
+                            addState(intArrayOf(), closeIcon)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private fun setupSettingItems() {
@@ -141,7 +247,9 @@ class SettingsActivity : SimpleActivity() {
 
     private fun setupCustomizeColors() {
         binding.settingsColorCustomizationHolder.setOnClickListener {
-            startCustomizationActivity()
+            RgbColorPickerDialog(this) {
+                startCustomizationActivity()
+            }.show()
         }
     }
 
